@@ -11,7 +11,7 @@ results = root / "results"
 environment = ("ESP32-S3-EYE (ESP32-S3 rev v0.2), 240 MHz, 8 MiB octal PSRAM at "
                "80 MHz, 8-way DCache, ESP-IDF v6.1 at `fff9895c82d744c7237be8847347bdd1b07c6643`.")
 placements = ("DRAM → DRAM", "PSRAM → DRAM", "DRAM → PSRAM", "PSRAM → PSRAM")
-variants = ("base", "a", "current", "simple", "candidate", "pixel", "sliding")
+variants = ("base", "a", "current", "simple", "candidate", "pixel", "sliding", "trial")
 
 
 def read_csv(path):
@@ -68,24 +68,44 @@ def grouped_report(title, headers, rows, columns, explain):
 plan = {int(r["id"]): r for r in read_csv(results / "benchmark_plan.csv")}
 medians, failures = [], []
 counts = defaultdict(Counter)
-for record in sorted((results / "records").glob("*/*.json")):
-    data = json.loads(record.read_text())
-    suite = record.parent.name
+
+
+def records():
+    paths = sorted((results / "records").glob("*/*.json"))
+    if paths:
+        for record in paths:
+            yield json.loads(record.read_text())
+        return
+    batches = defaultdict(list)
+    for row in read_csv(results / "raw_measurements.csv"):
+        for key in ("id", "cycles"):
+            row[key] = int(row[key])
+        batches[row["suite"], row["id"]].append(row)
+    for batch in batches.values():
+        yield {"rows": batch}
+    for path in results.glob("*_failures.csv"):
+        for row in read_csv(path):
+            yield {"failure": row}
+
+
+for data in records():
     if "failure" in data:
         failure = data["failure"]
-        if not re.match(r"^\d+-\d+-", failure["suite"]):
+        suite = failure["suite"]
+        if not re.match(r"^\d+-\d+-", suite):
             continue
         failures.append(failure)
         counts[suite][failure["reason"]] += 1
         continue
     batch = data["rows"]
-    if not re.match(r"^\d+-\d+-", batch[0]["suite"]):
+    suite = batch[0]["suite"]
+    if not re.match(r"^\d+-\d+-", suite):
         continue
     timings = defaultdict(list)
     for r in batch:
         timings[r["mode"]].append(r["cycles"])
-    assert set(timings) == set(variants), record
-    assert len({len(v) for v in timings.values()}) == 1, record
+    assert set(timings) in (set(variants), set(variants[:-1]), set(variants[:5])), (suite, batch[0]["id"])
+    assert len({len(v) for v in timings.values()}) == 1, (suite, batch[0]["id"])
     row = dict(plan[batch[0]["id"]], suite=suite)
     row.update({mode: int(median(values)) for mode, values in timings.items()})
     row["rounds"] = len(timings["base"])
@@ -100,7 +120,12 @@ columns = ["id", "group", "height", "width", "channels", "filter", "placement", 
 write_csv("case-medians.csv", columns, medians)
 write_csv("timing-failures.csv", ["id", "group", "suite", "reason", "details", "firmware_sha256"], failures)
 
-small = [r for r in medians if profile(r["suite"])[0] < 64]
+def selected_final(suite):
+    return "-row-final-" in suite if suite.startswith("16-") else "-final-" in suite
+
+
+final = [r for r in medians if selected_final(r["suite"])]
+small = [r for r in (final or medians) if profile(r["suite"])[0] < 64]
 regressions = sorted((r for r in small if r["candidate"] * 100 > r["base"] * 105),
                      key=lambda r: (profile(r["suite"]), -r["candidate"]/r["base"], r["suite"], int(r["id"])))
 reg_headers = ["Cache", "Cache line", "Shape", "Input → Output", "Activation",
@@ -140,7 +165,7 @@ for log in sorted((results / "logs").glob("test-*.serial.log")):
         for prefix in ("TEST_SUMMARY: ", "TEST: max_pool_s8, ", "TEST: dual_core, ")
     ]
     if matches[0]:
-        correctness.append((log.stem[5:], *(value for m in matches for value in (m.groups() if m else ("", "", "")))))
+        correctness.append((log.name.removeprefix("test-").removesuffix(".serial.log"), *(value for m in matches for value in (m.groups() if m else ("", "", "")))))
 counts_header = ["Configuration and suite", "Successes", "Batches", "ANSI / guard checks",
                  "Allocation skips", "Correctness failures", "Other failures"]
 counts_table = [(suite, c["success"], c["batches"], c["checked_calls"], c["allocation"],
@@ -148,23 +173,31 @@ counts_table = [(suite, c["success"], c["batches"], c["checked_calls"], c["alloc
                  sum(c[k] for k in c.keys() - {"success", "batches", "checked_calls", "allocation",
                                              "mismatch", "guard", "placement"}))
                 for suite, c in sorted(counts.items())]
-per_profile = []
-for cache, line in sorted({profile(r["suite"]) for r in medians}):
-    subset = [r for r in medians if profile(r["suite"]) == (cache, line) and r["suite"].endswith("-output-first")]
-    if not subset:
-        continue
-    per_profile.append([f"{cache} KiB / {line} B", len(subset), *(
-        sum(r[v] * 100 > r["base"] * 105 for r in subset) for v in ("a", "current", "candidate", "simple")),
-        sum(r["a"] * 100 < r["base"] * 95 and r["simple"] * 100 > 105 * r["a"] for r in subset)])
+def policy_counts(runs):
+    per_profile = []
+    for cache, line in sorted({profile(r["suite"]) for r in runs}):
+        subset = [r for r in runs if profile(r["suite"]) == (cache, line) and r["suite"].endswith("-output-first")]
+        if not subset:
+            continue
+        per_profile.append([f"{cache} KiB / {line} B", len(subset), *(
+            sum(r[v] * 100 > r["base"] * 105 for r in subset) for v in ("a", "current", "candidate", "simple")),
+            sum(r["a"] * 100 < r["base"] * 95 and r["simple"] * 100 > 105 * r["a"] for r in subset)])
+    return per_profile
+
+
 overview = [
     "# Hardware results", environment,
     "## Timing coverage", table(counts_header, counts_table),
-    "## Output-first comparison",
+    "## Output-first discovery comparison",
     "The four policy columns count cases more than 5% slower than master. The last column counts "
     "cases with an approved speedup greater than 5% where the simplified dispatcher takes more "
     "than 5% additional cycles relative to approved.",
     table(["DCache / line", "Cases", "Approved PR", "Previous follow-up", "Capacity follow-up",
-           "Simplified", "Speedups reduced by simplified"], per_profile),
+                      "Simplified", "Speedups reduced by simplified"], policy_counts([r for r in medians if "-final-" not in r["suite"]
+                                                                            and "-trial-" not in r["suite"]])),
+    "## Output-first final comparison",
+    table(["DCache / line", "Cases", "Approved PR", "Previous follow-up", "Final PR",
+           "Simplified", "Speedups reduced by simplified"], policy_counts(final)),
     "## Full regression suite",
     table(["DCache / line", "Pass", "Fail", "Skip", "Max pool pass", "Fail", "Skip",
            "Dual core pass", "Fail", "Skip"], correctness),

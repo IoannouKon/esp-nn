@@ -1,0 +1,26 @@
+Final test apps compiled for ESP32-S3-EYE with ESP-IDF v6.1 (fff9895c82d744c7237be8847347bdd1b07c6643)
+
+16-16
+check_no_dynamic_stack: no run-time stack adjustment in esp-nn
+   0:	01e136        	entry	a1, 240
+16-32
+check_no_dynamic_stack: no run-time stack adjustment in esp-nn
+   0:	01e136        	entry	a1, 240
+16-64
+check_no_dynamic_stack: no run-time stack adjustment in esp-nn
+   0:	01e136        	entry	a1, 240
+32-16
+check_no_dynamic_stack: no run-time stack adjustment in esp-nn
+   0:	01e136        	entry	a1, 240
+32-32
+check_no_dynamic_stack: no run-time stack adjustment in esp-nn
+   0:	01e136        	entry	a1, 240
+32-64
+check_no_dynamic_stack: no run-time stack adjustment in esp-nn
+   0:	01e136        	entry	a1, 240
+64-32
+check_no_dynamic_stack: no run-time stack adjustment in esp-nn
+   0:	01e136        	entry	a1, 240
+64-64
+check_no_dynamic_stack: no run-time stack adjustment in esp-nn
+   0:	01e136        	entry	a1, 240

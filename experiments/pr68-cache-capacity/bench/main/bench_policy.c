@@ -23,7 +23,7 @@
 typedef void pool_fn(const int8_t *, uint16_t, uint16_t, int8_t *, uint16_t,
                      uint16_t, uint16_t, uint16_t, uint16_t, uint16_t,
                      uint16_t, uint16_t, int32_t, int32_t, uint16_t);
-extern pool_fn bench_upstream, bench_pixel, bench_sliding, bench_approved, bench_current, bench_simple;
+extern pool_fn bench_upstream, bench_pixel, bench_sliding, bench_approved, bench_current, bench_simple, bench_trial;
 
 typedef struct {
     const char *name;
@@ -31,9 +31,14 @@ typedef struct {
 } mode_timing_t;
 
 static const mode_timing_t modes[] = {
+#if defined(BENCH_FINAL_ONLY)
+    {"base", bench_upstream}, {"a", bench_approved}, {"current", bench_current},
+    {"simple", bench_simple}, {"candidate", esp_nn_max_pool_s8_esp32s3},
+#else
     {"base", bench_upstream}, {"pixel", bench_pixel}, {"sliding", bench_sliding},
     {"a", bench_approved}, {"current", bench_current}, {"simple", bench_simple},
-    {"candidate", esp_nn_max_pool_s8_esp32s3},
+    {"candidate", esp_nn_max_pool_s8_esp32s3}, {"trial", bench_trial},
+#endif
 };
 
 enum { GUARD = 64, MODES = sizeof(modes) / sizeof(*modes), MAX_ROUNDS = 5 };

@@ -21,15 +21,33 @@ if [[ $app == tests ]]; then
 fi
 "$root/scripts/idf.sh" flash bench "$profile" > "$log/flash-bench-$profile${tag}.log" 2>&1
 collect() {
-    "$py" "$root/scripts/collect.py" "$@" --port "$port" \
-        --cache "${profile%-*}" --lines "${profile#*-}" --ways "${ESP_NN_DCACHE_WAYS:-8}" \
-        --elf "$ESP_NN_BUILD_ROOT/bench-$profile/bench_policy.elf"
+    local attempt
+    for attempt in 1 2 3; do
+        if "$py" "$root/scripts/collect.py" "$@" --port "$port" \
+                --cache "${profile%-*}" --lines "${profile#*-}" --ways "${ESP_NN_DCACHE_WAYS:-8}" \
+                --elf "$ESP_NN_BUILD_ROOT/bench-$profile/bench_policy.elf"; then
+            return
+        fi
+        sleep 2
+    done
+    return 1
 }
-if [[ ${profile%-*} == 64 ]]; then
+if [[ $app == trial ]]; then
+    collect "$profile$tag-trial-output-first" original sweep holdout fresh --rounds 5 --ids "$out/full-range-trial-ids.txt"
+    collect "$profile$tag-trial-input-first" original sweep holdout fresh --rounds 5 --ids "$out/full-range-trial-ids.txt" --inputs-first
+elif [[ ${profile%-*} == 64 ]]; then
     collect "$profile$tag-review" original --ids "$out/review18-ids.txt"
-    collect "$profile$tag-coverage" original sweep holdout fresh --ids "$out/matrix-ids.txt" --rounds 3
+    if [[ $tag != -final ]]; then
+        collect "$profile$tag-coverage" original sweep holdout fresh --ids "$out/matrix-ids.txt" --rounds 3
+    fi
 else
-    collect "$profile$tag-output-first" original sweep holdout fresh --rounds 3
+    subset=()
+    if [[ $profile == 16-32 && $tag == -row-final ]]; then
+        subset=(--ids "$out/final-16-32-ids.txt")
+    elif [[ ${profile#*-} != 32 ]]; then
+        subset=(--ids "$out/matrix-ids.txt")
+    fi
+    collect "$profile$tag-output-first" original sweep holdout fresh --rounds 3 "${subset[@]}"
     collect "$profile$tag-input-first" original sweep --inputs-first --ids "$out/validate-input-first-ids.txt"
     collect "$profile$tag-residual-input-first" holdout fresh --inputs-first --ids "$out/residual-ids.txt"
 fi

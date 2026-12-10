@@ -11,7 +11,8 @@ import serial
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
-MODES = ("base", "pixel", "sliding", "a", "current", "simple", "candidate")
+MODES = ("base", "pixel", "sliding", "a", "current", "simple", "candidate", "trial")
+FINAL_MODES = ("base", "a", "current", "simple", "candidate")
 COLUMNS = ("id", "group", "suite", "round", "mode", "cycles", "bytes", "n_inputs",
            "gold_external", "input0", "input1", "output", "firmware_sha256")
 FAIL_COLUMNS = ("id", "group", "suite", "reason", "details", "firmware_sha256")
@@ -91,7 +92,7 @@ def execute(port, trace, case, count, fingerprint, suite):
                 int(n_inputs), int(gold_ext), in0, in1, out, fingerprint,
             )))
         if cells[0] == "DONE":
-            expected = {(r, mode) for r in range(1, case["rounds"]+1) for mode in MODES[:count]}
+            expected = {(r, mode) for r in range(1, case["rounds"]+1) for mode in (FINAL_MODES if count == len(FINAL_MODES) else MODES[:count])}
             if rows.keys() != expected:
                 raise ValueError(f"Truncated measurement for case {case['id']}: got {len(rows)} of {len(expected)}")
             return {"rows": list(rows.values())}
@@ -159,7 +160,7 @@ def main():
         if int(env[-2]) != max(32, args.cache):
             raise ValueError(f"Unexpected physical cache: {env}")
         count = int(env[-1])
-        assert count == len(MODES)
+        assert count in (len(FINAL_MODES), len(MODES) - 1, len(MODES))
         for i, case in enumerate(cases, 1):
             if case["id"] in already:
                 continue

@@ -1,0 +1,79 @@
+DCache_KiB,Line_bytes,Variant,Text_bytes,Literal_bytes
+16,16,upstream,1115,40
+16,16,approved,1542,68
+16,16,current,1542,68
+16,16,simple,1578,72
+16,16,trial,1615,76
+16,16,candidate,1755,84
+16,16,assembly,2162,0
+16,32,upstream,1115,40
+16,32,approved,1542,68
+16,32,current,1542,68
+16,32,simple,1578,72
+16,32,trial,1615,76
+16,32,candidate,1755,84
+16,32,assembly,2162,0
+16,64,upstream,1115,40
+16,64,approved,1542,68
+16,64,current,1542,68
+16,64,simple,1578,72
+16,64,trial,1615,76
+16,64,candidate,1755,84
+16,64,assembly,2162,0
+32,16,upstream,1115,40
+32,16,approved,1542,68
+32,16,current,1542,68
+32,16,simple,1578,72
+32,16,trial,1615,76
+32,16,candidate,1683,76
+32,16,assembly,2162,0
+32,32,upstream,1115,40
+32,32,approved,1542,68
+32,32,current,1611,76
+32,32,simple,1578,72
+32,32,trial,1615,76
+32,32,candidate,1683,76
+32,32,assembly,2162,0
+32,64,upstream,1115,40
+32,64,approved,1542,68
+32,64,current,1542,68
+32,64,simple,1578,72
+32,64,trial,1615,76
+32,64,candidate,1683,76
+32,64,assembly,2162,0
+64,32,upstream,1115,40
+64,32,approved,1542,68
+64,32,current,1542,68
+64,32,simple,1542,68
+64,32,trial,1542,68
+64,32,candidate,1542,68
+64,32,assembly,2162,0
+# 64-32 approved = candidate, .literal.dispatch, c7124ee254854adaa17f95cad30482ebdeea17d00b9c87eef22a2f68265a1109
+# 64-32 approved = candidate, .literal.unlikely.fill_empty, df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+# 64-32 approved = candidate, .literal.unlikely.fill_empty_rows, df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+# 64-32 approved = candidate, .text, e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# 64-32 approved = candidate, .text.dispatch, 2a0c1a01fc428f15644b58973040e88a7bd345af74ed7b5c774920c17561d52a
+# 64-32 approved = candidate, .text.unlikely.fill_empty, a084eb5e36368b46e928b3910727b27d00e46c01bc4b9db2f2c045e6b8c4baf3
+# 64-32 approved = candidate, .text.unlikely.fill_empty_rows, bb07d60a61b0406894bcd674f2adf43198fca99d0e1ae0e8c23df9d9ff245d50
+64,64,upstream,1115,40
+64,64,approved,1542,68
+64,64,current,1542,68
+64,64,simple,1542,68
+64,64,trial,1542,68
+64,64,candidate,1542,68
+64,64,assembly,2162,0
+# 64-64 approved = candidate, .literal.dispatch, c7124ee254854adaa17f95cad30482ebdeea17d00b9c87eef22a2f68265a1109
+# 64-64 approved = candidate, .literal.unlikely.fill_empty, df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+# 64-64 approved = candidate, .literal.unlikely.fill_empty_rows, df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+# 64-64 approved = candidate, .text, e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# 64-64 approved = candidate, .text.dispatch, 2a0c1a01fc428f15644b58973040e88a7bd345af74ed7b5c774920c17561d52a
+# 64-64 approved = candidate, .text.unlikely.fill_empty, a084eb5e36368b46e928b3910727b27d00e46c01bc4b9db2f2c045e6b8c4baf3
+# 64-64 approved = candidate, .text.unlikely.fill_empty_rows, bb07d60a61b0406894bcd674f2adf43198fca99d0e1ae0e8c23df9d9ff245d50
+16-16 official test app and production benchmark dispatcher match
+16-32 official test app and production benchmark dispatcher match
+16-64 official test app and production benchmark dispatcher match
+32-16 official test app and production benchmark dispatcher match
+32-32 official test app and production benchmark dispatcher match
+32-64 official test app and production benchmark dispatcher match
+64-32 official test app and production benchmark dispatcher match
+64-64 official test app and production benchmark dispatcher match

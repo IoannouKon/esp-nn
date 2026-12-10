@@ -29,6 +29,8 @@ with args.medians.open() as src:
                 continue
             profile = "historical 32-32"
         else:
+            if "-final-" in suite or "-trial-" in suite:
+                continue
             profile = "-".join(suite.split("-")[:2])
             if not profile.startswith(("16-", "32-")):
                 continue

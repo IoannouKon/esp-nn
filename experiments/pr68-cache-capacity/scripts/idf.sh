@@ -35,7 +35,7 @@ CONFIG
     options=()
     if [[ $app == bench ]]; then
         python "$root/scripts/prepare.py" "$ESP_NN_SOURCE" "$build/dispatchers"
-        options+=("-DESP_NN_SOURCE=$ESP_NN_SOURCE" "-DDISPATCHER_DIR=$build/dispatchers")
+        options+=("-DESP_NN_SOURCE=$ESP_NN_SOURCE" "-DDISPATCHER_DIR=$build/dispatchers" "-DBENCH_FINAL_ONLY=${ESP_NN_FINAL_ONLY:-OFF}")
     fi
     cd "$project"
     idf.py --ccache -B "$build" -DIDF_TARGET=esp32s3 \
