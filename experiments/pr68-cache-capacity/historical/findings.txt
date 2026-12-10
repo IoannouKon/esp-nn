@@ -1,0 +1,107 @@
+ESP-NN PR 68 review follow-up
+
+Recommendation
+
+Review the two local follow-up commits with Vikram. The test commit adds two
+dedicated clamped 5x5 stride-1 SAME cases using the existing ANSI comparison and
+output guard. Reversing the pad-2 clamped tail stores failed the new 12x12x32
+test and no other test. The 5x5x16 ReLU6 case uses negative values and a final
+positive peak to exercise both activation bounds.
+
+The performance commit adds a single pixel-major fallback for clamped sliding
+candidates with PSRAM output, at least 32 channels and at least 36 KiB per
+tensor, for 32 KiB cache with 32-byte lines. Existing input-led fallback rules
+still apply. The 64 KiB dispatcher has equal instructions, literals and
+normalized relocations to the approved version. The 36 KiB cutoff is an
+empirical safeguard for the measured profile.
+
+The original 18-case reviewer matrix remained within 0.05% of master or faster
+at 32 KiB. PSRAM-to-PSRAM 5x5 16x32x64 stayed 12.1% faster by cycles used in
+full range and 9.2% faster with clamp. At 16x33x64 the corresponding gains were
+4.1% and 1.5%. The extended sweep found genuine regressions on mixed placement
+and some larger PSRAM-to-PSRAM shapes. Applying the same rule to every
+activation discarded five holdout wins above 5%. An intermediate high-channel
+full-range extension gave up approximately 10% at 12x32x96 and 32x12x96 with
+internal input and PSRAM output. Dropping full-range thresholds by half would
+also have given up measured gains. policy_estimates.csv records modeled policy
+choices using measured forced kernels. case_medians.csv records the actual
+dispatchers for the two rejected experiments and the final follow-up.
+
+32 KiB hardware results
+
+All cycles are medians, with shape given as H x W x C. I means internal DRAM
+and P means PSRAM.
+
+Filter  Shape       Placement  Act.       Master  Approved  Proposed
+3x3     64x12x48    I to P     clamped    152,023   181,487   152,176
+5x5     45x7x128    I to P     clamped    265,450   311,177   265,681
+5x5     25x12x128   I to P     clamped    191,502   247,536   191,697
+5x5     7x45x128    P to P     clamped    651,211   708,579   651,406
+5x5     16x32x64    P to I     full       228,705   155,220   155,331
+5x5     16x32x64    P to P     full       321,232   282,386   282,497
+5x5     16x33x64    P to P     clamped    345,511   340,269   340,386
+5x5     45x13x64    P to P     clamped    474,262   449,108   474,742
+
+Cases more than 5% slower than the comparison dispatcher
+
+Suite                     Cases  Approved vs master  Proposed vs master  Proposed vs approved
+Original and sweep          328                  12                   5                     0
+Holdout                     220                  16                   9                     0
+Fresh boundary cases        112                  28                  14                     1
+Input-first repeat           44                   9                   3                     0
+Input-first residual audit   32                   2                   2                     0
+
+The remaining outliers are geometry- and address-sensitive. In final timing
+the clamped 3x3 9x53x32 PSRAM-to-PSRAM case took 98,264 cycles against
+85,001 for master with output-first allocations, then 72,873 against 79,188
+with input-first allocations. The clamped 5x5 45x7x128 DRAM-to-PSRAM
+regression reproduced at 17.23% and 17.35% under the two allocation orders
+and the proposed cycles were within 0.09% of master in both. The worst
+remaining fresh full-range example was 21.87% slower than master. One fresh
+clamped case gave up a prior win and was 5.71% slower than the approved
+version, within 0.11% of master. The broader 64 KiB sweep also contains
+mixed-placement outliers up to 11.51% relative to master under both wrappers.
+
+Coverage
+
+See method.txt for timing protocol and limits. reviewer_cycles.csv gives
+all 18 original configurations with actual master, approved and proposed
+cycles for both tested cache profiles. hardware_correctness.csv summarizes
+the full test_app runs and identifies their transcripts. batch_counts.txt,
+case_medians.csv, aggregate.csv and the failure CSVs have the complete
+measurement and validation accounting. The intentionally interrupted
+cache32-revised-output-first pilot was from a rejected rule and its six
+completed cases are kept separately from final validation.
+
+Git delivery
+
+Worktree proposed/esp-nn on review/pr68-clamped-cache. Follow-up commits
+941545d and 655478b follow local integration of current master. The pending
+approved commit and all pre-existing branch refs were verified. The follow-up
+diff applies to the exact approved tip and the complete diff applies to the
+fetched master. The two commits are also available as a patch series.
+
+Final 64 KiB hardware check
+
+Both dispatchers recorded exactly equal cycle medians for the original 18
+reviewer cases. Representative cycle counts are shown below.
+
+Filter  Shape       Placement  Act.       Master  Approved  Proposed
+3x3     16x16x16    P to P     full        13,100     5,632     5,632
+5x5     12x12x128   P to P     full        53,698    30,343    30,343
+5x5     16x32x64    P to P     clamped    170,562   144,845   144,845
+
+The final six timing suites recorded 754 case runs and 18,850 timing batches.
+All 169,650 checked kernel calls matched ANSI byte for byte with both output
+guards intact. The final images and configurations are hashed in
+review/final-firmware.sha256.
+
+Final test_app validation
+
+Both proposed cache profiles passed 1,114 cases with zero failures and nine
+expected ESP32-only skips. Both passed all 74 max-pool cases and passed 395
+dual-core cases, with six target-specific skips in the dual-core suite.
+The real 32 KiB master and approved images passed 1,108 and 1,103 cases
+respectively. The approved 64 KiB image passed 1,103 again. The stack
+adjustment check passed on both final builds. The board was last flashed
+with the proposed 64 KiB test_app.

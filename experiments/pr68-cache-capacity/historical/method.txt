@@ -1,0 +1,82 @@
+ESP-NN PR 68 follow-up on ESP32-S3-EYE
+
+Git and prior evidence
+
+The existing repository is ../esp-nn. The local and fork contribution branch
+and Espressif pull ref agreed at d73a9c475fac0e4ae3a412c4772ad5edb59f94b7.
+Current upstream master was fetched at 8ffbc88d61f62e741ad18c2e84f2634d7ef16a59.
+The proposed worktree branched from the approved tip and merged master locally
+to keep the original PR commits and newer upstream tests. The S3 max-pool
+code had no upstream changes between the PR base and the fetched master.
+The two baseline worktrees are detached. The tail-order mutation is in a
+separate detached worktree. The GitHub review, conversation, complete original
+diff, revisions and commit history are in review/.
+
+The sliding assembly keeps rolling maxima over the previous columns in SIMD
+registers and walks one 16-channel group across the width before advancing
+to the next group. The wrapper clips vertically and checks geometry, alignment,
+activation limits and aliasing. The full-range leaf skips the activation clamp
+and specializes the vertical reduction. Both leaves share the approved
+fallback. Prior hardware experiments compared pixel-major traversal, the
+original sliding leaf, and column-first traversal. The adaptive version kept
+register-only state and most of the speedup with +494 bytes of assembly over
+master versus +1,451 bytes and 512 bytes of history for column-first. A blanket
+32-KiB tensor cutoff would discard genuine 5x5 wins. Prior generalized rules
+also lost on the independent shape sweep. The evidence is in these sibling
+directories and on the PR discussion.
+
+  ../pr68-final-rebase/results/final-report.md
+  ../pr68-generalized/results/final_report.md
+  ../pr68-cache-locality
+  ../pr68-reviewer-repro
+
+Measurement
+
+ESP32-S3-EYE revision v0.2, 240 MHz, 8 MiB embedded octal PSRAM at 80 MHz,
+ESP-IDF v6.1 (fff9895c82d744c7237be8847347bdd1b07c6643). The two tested
+profiles had 8-way 32 KiB DCache with 32-byte lines and 8-way 64 KiB with
+64-byte lines. The firmware reported the actual cache and line size.
+The test_app runs enabled the normal dual-core worker.
+
+The adapted bench_policy build takes the exact current upstream dispatcher
+and the exact approved dispatcher with only the C symbol renamed. The
+upstream assembly is a byte-for-byte prefix of the PR assembly source.
+The forced pixel and sliding modes substitute a constant for the approved
+policy predicate while retaining other checks. The proposed dispatcher is
+compiled as the normal ESP-NN entry point. All modes run in one firmware
+against the same buffers per case. Sizes are H x W x C and the timed geometries
+are stride 1 SAME with disjoint 16-byte-aligned buffers. Full-range activation
+is [-128,127] and the timed clamp is [0,96]. The code run by the clamped leaf
+has the same bounds instructions regardless of the limits. The correctness
+fixtures separately cover [-20,120] and ReLU6 [0,6].
+
+The harness uses five rounds of rotated mode order. Each timed batch uses a
+discarded first sample and the minimum of eight subsequent measurements, with
+interrupts masked on the benchmarking core. Reported cycles are the median
+of five batches. Inputs alternate between two deterministic tensors where
+the allocation permits. Before each call the output and guards are poisoned.
+Output bytes are compared to ANSI and both guards are checked after every
+call. The device verifies both ends of each buffer and the host records
+addresses, firmware fingerprints and allocation order. Input-first and
+output-first controls vary buffer addresses. Cycles represent this
+repeat-call benchmark on one board. Cache capacity, line width and usable
+DRAM vary together between the two profiles. The study does not directly
+count misses or measure cold-cache end-to-end inference.
+
+Data and reproduction
+
+benchmark_plan.csv describes the fixed case parameters. placement=0 is DRAM
+to DRAM, 1 is PSRAM to DRAM, 2 is DRAM to PSRAM, and 3 is PSRAM to PSRAM.
+records/ contains per-case resumable checkpoints. raw_measurements.csv
+contains each timed batch, while case_medians.csv and aggregate.csv have the
+paired comparisons. Dedicated failure CSVs and logs/ retain all failures,
+build/flash output and serial transcripts. The intentionally faulty tail
+store comparison lives in the mutation test transcript.
+
+From the investigation directory, results/scripts/idf.sh builds an image
+using the existing IDF and toolchain. results/scripts/board.sh takes the app
+name and cache size as arguments and serializes flash and capture. The
+validate_revised.sh command runs the revised benchmark suites with the same
+flashed image. After collection, summary.py and aggregate.py regenerate
+the comparison CSVs. The old discovery and broad fallback firmware blobs
+are saved under artifacts/, with the exact current images under build/.

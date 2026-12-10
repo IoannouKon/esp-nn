@@ -1,0 +1,8 @@
+firmware,cache_KiB,passed,failed,skipped,max_pool_passed,max_pool_failed,max_pool_skipped,dual_core_passed,dual_core_failed,dual_core_skipped,log
+approved,32,1103,0,9,72,0,0,395,0,6,logs/test-approved-32.serial.log
+approved,64,1103,0,9,72,0,0,395,0,6,logs/test-approved-64.serial.log
+master,32,1108,0,9,68,0,0,395,0,6,logs/test-master-32.serial.log
+mutation,32,1113,1,9,73,1,0,395,0,6,logs/test-mutation-32.serial.log
+proposed,32,1114,0,9,74,0,0,395,0,6,logs/test-proposed-32.serial.log
+proposed,64,1114,0,9,74,0,0,395,0,6,logs/test-proposed-64.serial.log
+tests-only,32,1114,0,9,74,0,0,395,0,6,logs/test-tests-only-32.serial.log

@@ -1,0 +1,12 @@
+cache32-final-fresh: 112 case runs, 2800 timing batches, 25200 checked calls
+cache32-final-holdout: 220 case runs, 5500 timing batches, 49500 checked calls
+cache32-final-input-first: 44 case runs, 1100 timing batches, 9900 checked calls
+cache32-final-output-first: 328 case runs, 8200 timing batches, 73800 checked calls
+cache32-final-residual-holdout: 32 case runs, 800 timing batches, 7200 checked calls
+cache32-gate-holdout: 220 case runs, 5500 timing batches, 49500 checked calls
+cache32-input-first: 136 case runs, 3400 timing batches, 30600 checked calls
+cache32-output-first: 328 case runs, 8200 timing batches, 73800 checked calls
+cache32-revised-fresh: 112 case runs, 2800 timing batches, 25200 checked calls
+cache32-revised-output-first: 6 case runs, 150 timing batches, 1350 checked calls
+cache64-final-review18: 18 case runs, 450 timing batches, 4050 checked calls
+cache64-output-first: 328 case runs, 8200 timing batches, 73800 checked calls
